@@ -70,7 +70,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px;
 
 /* Menu */
 .menu { background: var(--rose); color: var(--blush); padding-block: clamp(72px, 9vw, 140px); --line: rgba(250, 203, 213, .24); } .menu .wrap { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px clamp(40px, 7vw, 110px); }
-.menu .show { position: sticky; top: 130px; align-self: start; } .menu .show img { border-radius: 10.5% / 6.1%; max-height: 68vh; object-fit: cover; animation: pop .5s var(--out); } .menu .tabs { margin: 28px 0 16px; } .menu .tabs [aria-pressed=true] { background: var(--pink); color: var(--plum); }
+.menu .show { position: sticky; top: 130px; align-self: start; } .menu h2 { margin-bottom: 24px; }
 .menu li { border-top: 1px solid var(--line); } .menu li:last-child { border-bottom: 1px solid var(--line); } .menu li a { display: grid; grid-template-columns: 1fr auto; gap: 4px 32px; padding: 24px 0; text-decoration: none; transition: padding .5s var(--out); } .menu h3 { font-size: clamp(24px, 2.4vw, 32px); letter-spacing: -.03em; } .menu li p { grid-row: 2; font-size: 16px; color: #e9c3cb; max-width: 30em; } .menu .price { font-size: 22px; text-align: right; } .menu .mins { text-align: right; font-size: 15px; color: #e9c3cb; } .menu li.on a { padding-left: 22px; } .menu li.on h3 { color: var(--pink); }
 
 /* About */
@@ -157,7 +157,7 @@ html { --in: 1.45s; } html.seen { --in: .1s; } @keyframes line { from { transfor
   .top nav { position: fixed; inset: 76px 0 0; background: var(--pink); flex-direction: column; gap: 6px; padding: 32px clamp(18px, 4vw, 64px); visibility: hidden; opacity: 0; transform: translateY(-12px); transition: opacity .35s, transform .5s var(--out), visibility .35s; } .menu-open nav { visibility: visible; opacity: 1; transform: none; } .top nav > * { font-size: clamp(30px, 7vw, 44px); letter-spacing: -.04em; text-align: left; } .only-small { display: block; } .wide-only { display: none; }
 }
 @media (max-width: 900px) {
-  .head, .designer .head, .clock .head, .designer .wrap, .menu .wrap, .about .wrap, .clock .wrap, .care .wrap, .book, .account .lead .wrap, .cols { grid-template-columns: minmax(0, 1fr); } .menu .show { position: static; } .menu .show img { max-height: 420px; width: 100%; object-position: 50% 30%; } .summary { position: static; max-height: none; overflow: visible; }
+  .head, .designer .head, .clock .head, .designer .wrap, .menu .wrap, .about .wrap, .clock .wrap, .care .wrap, .book, .account .lead .wrap, .cols { grid-template-columns: minmax(0, 1fr); } .menu .show { position: static; } .summary { position: static; max-height: none; overflow: visible; }
   /* The eye stays in view while its lashes are being changed. A flex column, because a grid would hold it in its own row. */
   .designer .wrap, .try { display: flex; flex-direction: column; gap: 22px; } .stage, .fit.tuning .look { position: sticky; top: 0; z-index: 3; transition: top .6s var(--out); } .top:not(.tucked) ~ main :is(.stage, .fit.tuning .look) { top: 76px; }
   .stage { align-self: stretch; margin-inline: calc(50% - 50vw); padding-bottom: 10px; background: linear-gradient(var(--blush) 94%, transparent); } .stage .eye { width: min(100% - 36px, 37svh); margin: 0 auto; } .fit.tuning .look { background: var(--plum); padding-bottom: 6px; } .fit.tuning .eye { width: min(100%, 36svh); }

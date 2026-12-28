@@ -35,7 +35,7 @@ export function DesignControls({ value, onChange, lockStyle }: { value: Design; 
 const QUESTIONS = [
   { q: "How much should people notice?", a: ["Barely", "Up close", "Across the room"] },
   { q: "Which is closest to your eye shape?", a: ["Almond", "Round", "Turned down", "Hooded"] },
-  { q: "What do you wear on a normal day?", a: ["Bare face", "A little mascara", "Full makeup"] },
+  { q: "How do you like your lashes on a normal day?", a: ["Bare", "A little mascara", "As full as they go"] },
 ];
 function match([much, shape, daily]: number[]): Design {
   return {

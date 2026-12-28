@@ -51,7 +51,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       <section id="about" className="about lid" data-scrub="enter">
         <div className="wrap">
           <div><h2><Words>{site.about.title}</Words></h2><p>{site.about.text}</p><ul data-scrub="through">{site.about.values.map((v, i) => <li key={i} style={{ "--i": i } as React.CSSProperties}>{v}</li>)}</ul></div>
-          <div className="frame" data-scrub="through"><Image src={site.about.image} alt="Cavora beauty work" width={1000} height={1735} sizes="(max-width: 900px) 90vw, 40vw" /></div>
+          <div className="frame" data-scrub="through"><Image src={site.about.image} alt="A woman with full lashes holding a Cavora lash set" width={1000} height={1735} sizes="(max-width: 900px) 90vw, 40vw" /></div>
         </div>
       </section>
     ),

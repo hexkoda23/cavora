@@ -38,8 +38,8 @@ export const POST = route("studio", async ({ req, params }) => {
       return;
     }
     case "service-new": {
-      const d = await body(req, z.object({ name: text(60).min(2, "Give the service a name."), category: z.enum(["lashes", "brows", "makeup"]), price: z.number().int().min(0).max(5_000_000), minutes: z.number().int().min(15).max(480), blurb: text(200) }));
-      await q("insert into services (id,category,name,blurb,price,minutes,sort,refill,active) values ($1,$2,$3,$4,$5,$6,(select coalesce(max(sort),0)+1 from services),false,true)", [id(), d.category, d.name, d.blurb, d.price, d.minutes]);
+      const d = await body(req, z.object({ name: text(60).min(2, "Give the service a name."), price: z.number().int().min(0).max(5_000_000), minutes: z.number().int().min(15).max(480), blurb: text(200) }));
+      await q("insert into services (id,category,name,blurb,price,minutes,sort,refill,active) values ($1,'lashes',$2,$3,$4,$5,(select coalesce(max(sort),0)+1 from services),false,true)", [id(), d.name, d.blurb, d.price, d.minutes]);
       return;
     }
     case "site":

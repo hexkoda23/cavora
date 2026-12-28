@@ -2,7 +2,7 @@ import type { Design } from "./lash";
 
 export type Service = {
   id: string;
-  category: "lashes" | "brows" | "makeup";
+  category: "lashes";
   name: string;
   blurb: string;
   price: number;
@@ -31,9 +31,6 @@ export const SERVICES: Service[] = [
   { id: "mega", category: "lashes", name: "Mega volume set", blurb: "The fullest line we make. Wide fans, no gaps, no liner needed.", price: 45000, minutes: 180, style: "mega", refill: true, active: true, sort: 5 },
   { id: "infill", category: "lashes", name: "Infill", blurb: "Replaces what has shed since your last set. Best two to three weeks after it.", price: 15000, minutes: 75, style: "hybrid", refill: true, active: true, sort: 6 },
   { id: "removal", category: "lashes", name: "Lash removal", blurb: "Extensions dissolved and lifted off gently, then a clean and brush through.", price: 8000, minutes: 30, style: null, refill: false, active: true, sort: 7 },
-  { id: "brow-lamination", category: "brows", name: "Brow lamination", blurb: "Hairs lifted, set and brushed into a fuller shape.", price: 18000, minutes: 60, style: null, refill: false, active: true, sort: 8 },
-  { id: "brow-shape", category: "brows", name: "Brow shape and tint", blurb: "Mapped to your face, tidied, then tinted to match your hair.", price: 10000, minutes: 45, style: null, refill: false, active: true, sort: 9 },
-  { id: "soft-glam", category: "makeup", name: "Soft glam makeup", blurb: "Skin that still looks like skin, with the eyes doing the talking.", price: 35000, minutes: 90, style: null, refill: false, active: true, sort: 10 },
 ];
 
 export type Settings = {

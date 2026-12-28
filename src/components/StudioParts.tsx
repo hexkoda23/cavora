@@ -91,9 +91,9 @@ export function ServiceForm({ s }: { s: Service }) {
 export function NewService() {
   const { save, note } = useSave();
   return (
-    <form className="form service" onSubmit={async (e) => { e.preventDefault(); const el = e.currentTarget, f = new FormData(el); if (await save("studio/service-new", { name: f.get("name"), category: f.get("category"), blurb: f.get("blurb"), price: Number(f.get("price")), minutes: Number(f.get("minutes")) }, "Added to the menu")) el.reset(); }}>
+    <form className="form service" onSubmit={async (e) => { e.preventDefault(); const el = e.currentTarget, f = new FormData(el); if (await save("studio/service-new", { name: f.get("name"), blurb: f.get("blurb"), price: Number(f.get("price")), minutes: Number(f.get("minutes")) }, "Added to the menu")) el.reset(); }}>
       <label>Name<input name="name" required /></label><label>Price (₦)<input name="price" type="number" min={0} step={100} required /></label><label>Minutes<input name="minutes" type="number" min={15} step={15} max={480} defaultValue={60} required /></label>
-      <label className="wide">Description<input name="blurb" maxLength={200} /></label><label>Category<select name="category"><option value="lashes">Lashes</option><option value="brows">Brows</option><option value="makeup">Makeup</option></select></label><button className="btn small">Add service</button>{note}
+      <label className="wide">Description<input name="blurb" maxLength={200} /></label><button className="btn small">Add service</button>{note}
     </form>
   );
 }

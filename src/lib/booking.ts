@@ -21,7 +21,8 @@ export async function getSettings(q: Query = run): Promise<Settings> {
   const [r] = await q<{ value: Settings }>("select value from settings where key='studio'");
   return { ...SETTINGS, ...(r?.value ?? {}) };
 }
-export const getServices = (all = false) => run<Service>(`select * from services ${all ? "" : "where active"} order by sort`);
+/** Lashes only. Databases from before that may still hold other services, kept for the bookings that used them. */
+export const getServices = (all = false) => run<Service>(`select * from services where category='lashes' ${all ? "" : "and active"} order by sort`);
 
 /** Is there a free chair for the whole of [s, e)? */
 function fits(s: number, e: number, busy: Span[], blocks: Span[], set: Settings) {
@@ -51,7 +52,7 @@ async function pick(q: Query, ids: string[]) {
   const unique = [...new Set(ids)];
   if (!unique.length) throw new Problem("Choose at least one service.");
   if (unique.length > MAX_SERVICES) throw new Problem(`One visit can hold up to ${MAX_SERVICES} services.`);
-  const list = await q<Service>("select * from services where id = any($1) and active order by sort, id", [unique]);
+  const list = await q<Service>("select * from services where id = any($1) and active and category='lashes' order by sort, id", [unique]);
   if (list.length !== unique.length) throw new Problem("One of those services is no longer on the menu.", 404);
   if (list.some((a, i) => list.slice(i + 1).some((b) => clash(a, b)))) throw new Problem("Choose one lash set for each visit.");
   return { list, minutes: list.reduce((n, s) => n + s.minutes, 0), price: list.reduce((n, s) => n + s.price, 0) };

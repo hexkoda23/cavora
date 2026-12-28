@@ -54,14 +54,13 @@ export function BookFlow({ services, first, user, isNew, percent, horizon }: Pro
       if ((x as { status?: number }).status === 409 && /time/.test(message(x))) { setSlot(null); setStale(stale + 1); }
     }
   };
-  const cats = (["lashes", "brows", "makeup"] as const).filter((c) => services.some((s) => s.category === c));
   return (
     <form className="book wrap" onSubmit={submit}>
       <div className="steps">
         <h1>Book your visit</h1>
-        <section aria-labelledby="s1"><h2 id="s1">What would you like?</h2><p className="hint">Pick as many as you like and we will do them in one visit. One lash set at a time.</p>
-          {cats.map((c) => <div key={c} className="choices" role="group" aria-label={c}>{services.filter((s) => s.category === c).map((s) => (
-            <button type="button" key={s.id} aria-pressed={ids.includes(s.id)} onClick={() => toggle(s.id)}><i aria-hidden="true" /><b>{s.name}</b><span>{duration(s.minutes)}</span><span>{naira(s.price)}</span></button>))}</div>)}
+        <section aria-labelledby="s1"><h2 id="s1">What would you like?</h2><p className="hint">You can pick more than one, such as a removal with a new set, and we will do them in one visit. One lash set at a time.</p>
+          <div className="choices" role="group" aria-label="Lash services">{services.map((s) => (
+            <button type="button" key={s.id} aria-pressed={ids.includes(s.id)} onClick={() => toggle(s.id)}><i aria-hidden="true" /><b>{s.name}</b><span>{duration(s.minutes)}</span><span>{naira(s.price)}</span></button>))}</div>
           {any && <div className="picked"><p aria-live="polite"><b>{chosen.length === 1 ? chosen[0].name : `${chosen.length} services`}</b><span>{duration(minutes)}, {naira(price)}</span></p><button type="button" className="btn small light" onClick={() => document.getElementById("when")?.scrollIntoView({ behavior: "smooth", block: "start" })}>{slot ? "See times" : "Choose a time"}</button></div>}
         </section>
         {any && <section id="when" aria-labelledby="s2"><h2 id="s2">When suits you?</h2>{short && <p className="error" role="alert">Your last time is not long enough for everything you picked. Please choose another.</p>}<SlotPicker services={ids} minutes={minutes} value={slot} onChange={retime} horizon={horizon} stale={stale} /></section>}
