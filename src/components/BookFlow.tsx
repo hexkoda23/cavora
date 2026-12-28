@@ -76,8 +76,10 @@ export function BookFlow({ services, first, user, isNew, percent, horizon }: Pro
         )}
       </div>
       <aside className={`summary ${chosen.length > 1 ? "many" : ""}`} aria-label="Your booking">
-        {worn ? <Eye theme="night" design={worn} label={`Your design: ${describe(worn)}`} /> : <Eye theme="night" bare open={any} label="An eye with natural lashes" />}
-        {worn && <><p className="spec">{describe(worn)}</p><button type="button" className="link" onClick={() => setTune(!tune)} aria-expanded={tune}>{tune ? "Done" : "Adjust the design"}</button>{tune && <DesignControls value={worn} lockStyle={!infill} onChange={(d) => { setDesign(d); saveDesign(d); }} />}</>}
+        <div className={`fit ${worn && tune ? "tuning" : ""}`}>
+          <div className="look">{worn ? <Eye theme="night" design={worn} label={`Your design: ${describe(worn)}`} /> : <Eye theme="night" bare open={any} label="An eye with natural lashes" />}</div>
+          {worn && <><p className="spec">{describe(worn)}</p><button type="button" className="link" onClick={() => setTune(!tune)} aria-expanded={tune}>{tune ? "Done" : "Adjust the design"}</button>{tune && <DesignControls value={worn} lockStyle={!infill} onChange={(d) => { setDesign(d); saveDesign(d); }} />}</>}
+        </div>
         <dl>
           {!any && <div><dt>Choose one or more services</dt><dd /></div>}
           {chosen.map((s) => <div key={s.id}><dt>{s.name}<button type="button" className="link" onClick={() => toggle(s.id)} aria-label={`Remove ${s.name}`}>Remove</button></dt><dd>{naira(s.price)}</dd></div>)}

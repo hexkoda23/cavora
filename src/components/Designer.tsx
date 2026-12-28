@@ -59,6 +59,7 @@ export function Designer({ services, signedIn, text }: { services: Service[]; si
     <section id="design" className="designer lid" data-scrub="enter">
       <div className="wrap">
         <div className="head"><h2><Words>{text.title}</Words></h2><p>{text.text}</p></div>
+        <div className="try">
         <div className="stage">
           <Eye design={d} label={`An eye wearing this set: ${describe(d)}`} />
           <p className="spec" aria-live="polite">{describe(d)}</p>
@@ -70,6 +71,7 @@ export function Designer({ services, signedIn, text }: { services: Service[]; si
             <button className="link" onClick={() => (quiz.length ? setQuiz(quiz.slice(0, -1)) : setQuiz(null))}>{quiz.length ? "Back" : "Never mind, I'll choose"}</button>
           </div>
         ) : <DesignControls value={d} onChange={change} />}
+        </div>
         <div className="act">
           {svc && <p><b>{svc.name}</b><span>{naira(svc.price)}, {duration(svc.minutes)}</span></p>}
           <Link className="btn" href={`/book?service=${svc?.id ?? "hybrid"}`}>Book this set</Link>
