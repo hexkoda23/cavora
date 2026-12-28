@@ -10,7 +10,7 @@ import { DesignControls } from "./Designer";
 import { Words } from "./Words";
 
 const MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-let engine: Promise<FaceLandmarker> | null = null;
+let engine: Promise<FaceLandmarker> | null = null, plain = false;
 /** Loaded only when someone starts a scan. Everything it sees stays in this browser. */
 function getEngine() {
   engine ??= (async () => {
@@ -19,18 +19,25 @@ function getEngine() {
     const { FaceLandmarker: F, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const files = await FilesetResolver.forVisionTasks("/scan");
     const make = (delegate: "GPU" | "CPU") => F.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "IMAGE", numFaces: 1 });
-    return make("GPU").catch(() => make("CPU"));
+    return plain ? make("CPU") : make("GPU").catch(() => make("CPU"));
   })();
-  engine.catch(() => { engine = null; });
+  engine.catch((e) => { console.error("The eye scan could not load:", e); engine = null; });
   return engine;
 }
+/** Some phones accept the graphics chip and then fail on the first picture. This starts over without it, once. */
+function withoutGpu() {
+  if (plain) return null;
+  plain = true; engine?.then((e) => e.close()).catch(() => {}); engine = null;
+  return getEngine();
+}
+const NO_LOAD = "The scan could not load. Please try again in a moment, or use a photo.";
 const NEED = 26;
 type Step = "loading" | "live" | "result" | "problem";
 type Result = { reading: Reading; map: FaceMap; shape: string; why: string[] };
 
 function ScanDialog({ source, onClose }: { source: "camera" | File; onClose: () => void }) {
   const dlg = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null), photo = useRef<HTMLCanvasElement | null>(null), pick = useRef<HTMLInputElement>(null);
-  const [src, setSrc] = useState(source), [step, setStep] = useState<Step>("loading"), [tip, setTip] = useState("Getting the scan ready"), [result, setResult] = useState<Result | null>(null), [design, setDesign] = useState<Design | null>(null), [worn, setWorn] = useState(true), [done, setDone] = useState(0);
+  const [src, setSrc] = useState(source), [turn, setTurn] = useState(0), [step, setStep] = useState<Step>("loading"), [tip, setTip] = useState("Getting the scan ready"), [result, setResult] = useState<Result | null>(null), [design, setDesign] = useState<Design | null>(null), [worn, setWorn] = useState(true), [done, setDone] = useState(0);
   const shown = useRef({ design, grow: 0, near: 0 });
   useEffect(() => { dlg.current?.showModal(); }, []);
 
@@ -60,9 +67,10 @@ function ScanDialog({ source, onClose }: { source: "camera" | File; onClose: () 
         const bmp = await createImageBitmap(src).catch(() => null); if (!bmp) return fail("That file is not a picture we can read. Try a JPG or PNG.");
         const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), still = document.createElement("canvas"); still.width = Math.round(bmp.width * k); still.height = Math.round(bmp.height * k);
         still.getContext("2d")!.drawImage(bmp, 0, 0, still.width, still.height);
-        const f = await getEngine().catch(() => null); if (!live) return; if (!f) return fail("The scan could not load. Check your connection and try again.");
+        const f = await getEngine().catch(() => null); if (!live) return; if (!f) return fail(NO_LOAD);
         await f.setOptions({ runningMode: "IMAGE" });
-        const face = f.detect(still).faceLandmarks[0]; if (!live) return; if (!face) return fail("We could not find a face in that photo. Use a clear one taken from the front.");
+        let found; try { found = f.detect(still); } catch { found = (await withoutGpu()?.catch(() => null))?.detect(still); if (live && !found) return fail(NO_LOAD); }
+        const face = found?.faceLandmarks[0]; if (!live) return; if (!face) return fail("We could not find a face in that photo. Use a clear one taken from the front.");
         const m = mapFace(face, still.width, still.height);
         if (Math.max(m.eyes[0].ratio, m.eyes[1].ratio) < 0.14) return fail("Your eyes look closed in that photo. Use one with them open.");
         if (m.turn > 0.3) return fail("That photo is taken from the side. Use one where you face the camera.");
@@ -77,17 +85,19 @@ function ScanDialog({ source, onClose }: { source: "camera" | File; onClose: () 
       stream.getVideoTracks()[0]?.addEventListener("ended", () => { if (live) { stop(); setTip("The camera stopped. Try again, or use a photo."); setStep("problem"); } });
       const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.srcObject = stream; await v.play().catch(() => {});
       const still = document.createElement("canvas"), sc = still.getContext("2d")!; let f: FaceLandmarker | null = null, broken = false;
-      getEngine().then(async (e) => { await e.setOptions({ runningMode: "VIDEO" }); f = e; }).catch(() => { broken = true; });
+      const ready = (p: Promise<FaceLandmarker> | null) => { if (!p) { broken = true; return; } p.then(async (e) => { await e.setOptions({ runningMode: "VIDEO" }); f = e; }).catch(() => { broken = true; }); };
+      ready(getEngine());
       const frames: FaceMap[] = []; let when = -1; setStep("live"); setTip("Getting the scan ready");
       const run = () => {
         if (!live) return; raf = requestAnimationFrame(run);
-        if (broken) { fail("The scan could not load. Check your connection and try again."); return stop(); }
+        if (broken) { fail(NO_LOAD); return stop(); }
         if (!v.videoWidth) return;
         // Mirrored, the way people know their own face.
         still.width = v.videoWidth; still.height = v.videoHeight; sc.setTransform(-1, 0, 0, 1, still.width, 0); sc.drawImage(v, 0, 0); sc.setTransform(1, 0, 0, 1, 0, 0);
         const c = size(still.width, still.height); c.drawImage(still, 0, 0);
         const now = performance.now(); if (!f || now <= when) return; when = now;
-        const face = f.detectForVideo(still, now).faceLandmarks[0];
+        let found; try { found = f.detectForVideo(still, now); } catch { f = null; ready(withoutGpu()); return setTip("Getting the scan ready"); }
+        const face = found.faceLandmarks[0];
         if (!face) return setTip("Bring your face into the frame");
         const m = mapFace(face, still.width, still.height), px = Math.min(m.eyes[0].width, m.eyes[1].width);
         trace(c, m, Math.min(1, frames.length / 12), now);
@@ -100,7 +110,7 @@ function ScanDialog({ source, onClose }: { source: "camera" | File; onClose: () 
       raf = requestAnimationFrame(run);
     })();
     return stop;
-  }, [src, size, finish]);
+  }, [src, turn, size, finish]);
 
   // Lashes grow onto the still picture, and follow every change to the design.
   useEffect(() => {
@@ -139,7 +149,7 @@ function ScanDialog({ source, onClose }: { source: "camera" | File; onClose: () 
         {step !== "result" && step !== "problem" && <div className="tip"><p role="status">{tip}</p><i style={{ transform: `scaleX(${done})` }} /></div>}
         {step === "result" && <button className="btn small light swap" onClick={() => setWorn(!worn)}>{worn ? "See without" : "See with lashes"}</button>}
       </div>
-      {step === "problem" && <div className="told"><h2 id="scan-title">Let us try that again</h2><p role="alert">{tip}</p><div className="row"><button className="btn light" onClick={() => pick.current?.click()}>Use a photo</button>{src === "camera" ? <button className="btn ghost" onClick={close}>Close</button> : <button className="btn ghost" onClick={() => setSrc("camera")}>Use my camera</button>}</div></div>}
+      {step === "problem" && <div className="told"><h2 id="scan-title">Let us try that again</h2><p role="alert">{tip}</p><div className="row"><button className="btn light" onClick={() => pick.current?.click()}>Use a photo</button>{src === "camera" ? <button className="btn ghost" onClick={() => setTurn(turn + 1)}>Try again</button> : <button className="btn ghost" onClick={() => setSrc("camera")}>Use my camera</button>}</div></div>}
       {step === "result" && result && design && (
         <div className="told">
           <h2 id="scan-title">{result.shape}</h2>
