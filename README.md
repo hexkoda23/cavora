@@ -16,7 +16,9 @@ Data is kept in `.data/`. Delete that folder to start fresh. Sign in with the `A
 2. In the Vercel project, open Storage and add a Postgres database (Neon). It sets `DATABASE_URL` for you.
 3. Under Settings, Environment Variables, add `ADMIN_EMAIL`, a strong new `ADMIN_PASSWORD`, `CRON_SECRET` (any long random string) and `SITE_URL`.
 4. For email reminders, add `RESEND_API_KEY` and `EMAIL_FROM` from resend.com.
-5. `npx vercel --prod`
+5. `npx vercel --prod`, or push to the `main` branch once the project is connected to GitHub.
+
+The site runs in Frankfurt (`regions` in `vercel.json`). Create the database in the same region, because every page asks it several questions.
 
 Tables, the starting menu and the admin login are created on the first visit.
 
