@@ -2,7 +2,7 @@ import { z } from "zod";
 import { DUMMY_HASH, allow, checkPassword, endSession, sha, startSession, token } from "@/lib/auth";
 import { hashPassword, id, q } from "@/lib/db";
 import { Problem, body, ip, phoneSchema, route } from "@/lib/http";
-import { emailReady, sendEmail } from "@/lib/notify";
+import { emailReady, sendEmail } from "@/lib/email";
 
 const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address."));
 const password = z.string().min(8, "Use at least 8 characters for your password.").max(200);

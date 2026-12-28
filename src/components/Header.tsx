@@ -7,7 +7,7 @@ import { fmtDay, fmtTime } from "@/lib/time";
 import { Mark, Wordmark } from "./Logo";
 
 type Note = { id: string; title: string; body: string; read_at: string | null; created_at: string };
-const LINKS = [["/#scan", "Eye scan"], ["/#design", "Design your lashes"], ["/#menu", "Menu and prices"], ["/#infill", "Infill clock"], ["/#care", "Care"]] as const;
+const LINKS = [["/#scan", "Eye scan"], ["/#design", "Design your lashes"], ["/#menu", "Menu and prices"], ["/#days", "Free days"], ["/#infill", "Infill clock"], ["/#care", "Care"]] as const;
 
 export function Header({ user, hidden }: { user: { name: string; role: string } | null; hidden: string[] }) {
   const path = usePathname(), router = useRouter();

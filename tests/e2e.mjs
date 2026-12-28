@@ -1,6 +1,7 @@
 // Drives the running site through its API. Usage: node --env-file=.env.local tests/e2e.mjs [url]
 // Use a throwaway database (see README), because it leaves test clients behind.
 import assert from "node:assert/strict";
+import { mailbox } from "./mailbox.mjs";
 const base = process.argv[2] ?? "http://localhost:4144", run = Date.now().toString(36);
 if (!/localhost|127\.0\.0\.1/.test(base)) throw new Error("Run this against a local copy, not the live site.");
 class Person {
@@ -13,6 +14,7 @@ class Person {
   }
   page(path) { return fetch(base + path, { headers: { cookie: this.cookie }, redirect: "manual" }); }
 }
+const post = mailbox(), letters = async (to, match, ms = 6000) => { const by = Date.now() + ms; for (;;) { const hit = post.mail.filter((m) => m.to === to && match.test(m.subject)); if (hit.length || Date.now() > by) return hit; await new Promise((r) => setTimeout(r, 100)); } };
 let n = 0; const ok = (name) => console.log(`  ok ${++n} ${name}`);
 const phone = () => "080" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 const join = async (name, ph = phone()) => { const p = new Person(); const r = await p.call("auth/signup", { name, email: `${name.toLowerCase()}-${run}@example.test`, phone: ph, password: "test-password-1" }); assert.equal(r.status, 200, r.text); return p; };
@@ -79,6 +81,21 @@ try {
   assert.equal((await many.call(`bookings/${visit.json.id}`, { action: "move", start: room.at(-1) }, "PATCH")).status, 200);
   const day3 = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date(room.at(-1))); assert.ok((await (await studio.page(`/admin?date=${day3}`)).text()).includes("Test lower lashes 45 min")); ok("moving keeps the full length, and the diary lists each service");
 
+  // Emails, the cancel link and the free days calendar.
+  const efe = await join("Efe"), efeMail = `efe-${run}@example.test`, efeAt = (await slots(efe, "volume")).at(-1), trip = await book(efe, "volume", efeAt); assert.equal(trip.status, 200, trip.text);
+  const [hello] = await letters(efeMail, /is booked/); assert.ok(hello, "No email arrived. Start the site with SMTP_URL and EMAIL_FROM, as in the README.");
+  assert.match(hello.text, /\d+ days to go/); assert.match(hello.text, /Volume set/); ok("booking emails the client, with the days left");
+  const [alert] = await letters(process.env.ADMIN_EMAIL.toLowerCase(), /New booking: Efe/); assert.ok(alert?.text.includes(efeMail) && !alert.text.includes("/cancel/")); ok("booking emails the studio too, without the cancel link");
+  const key = /\/cancel\/([\w-]{32})/.exec(hello.text)?.[1]; assert.ok(key);
+  const look = await guest.page(`/cancel/${key}`), ask = await look.text(); assert.equal(look.status, 200); assert.ok(ask.includes("Yes, cancel it")); assert.ok(!(await slots(guest, "volume")).includes(efeAt)); ok("opening the cancel link does not cancel by itself");
+  for (const bad of ["x".repeat(32), "nope", ""]) assert.ok([400, 404].includes((await guest.call("cancel", { key: bad })).status)); assert.equal((await guest.call("cancel", { key }, "POST", { origin: "https://evil.example" })).status, 403);
+  assert.ok((await (await guest.page(`/cancel/${"x".repeat(32)}`)).text()).includes("This link does not work")); ok("wrong cancel links are refused");
+  assert.equal((await guest.call("cancel", { key })).status, 200); assert.ok((await slots(guest, "volume")).includes(efeAt)); assert.equal((await guest.call("cancel", { key })).status, 400);
+  assert.ok((await letters(efeMail, /is cancelled/)).length && (await letters(process.env.ADMIN_EMAIL.toLowerCase(), /Efe cancelled/)).length); assert.ok((await (await guest.page(`/cancel/${key}`)).text()).includes("This visit is cancelled")); ok("the link cancels without signing in, frees the time and tells both sides");
+  const diary = (await guest.call(`availability?services=classic&from=${today}&days=28`)).json.days, clear = diary.filter((d) => d.slots.length).at(-1).date;
+  assert.equal((await studio.call("studio/block", { date: clear, from: "00:00", to: "23:59", reason: "Test" })).status, 200);
+  assert.equal((await guest.call(`availability?services=classic&from=${clear}&days=1`)).json.days[0].slots.length, 0); assert.ok((await (await guest.page("/")).text()).includes('id="days"')); ok("visitors see the free days, and blocked ones close by themselves");
+
   // Open the studio around the clock for a moment, to place a visit just ahead of now.
   const settings = { hours: Array(7).fill(["00:00", "23:59"]), leadHours: 0, bufferMinutes: 0, chairs: 5 };
   const { horizonDays, ...now } = (await studio.call("studio/settings")).json; original = now;
@@ -91,7 +108,7 @@ try {
   assert.ok((await lose.call("me")).json.notes.some((x) => x.kind === "soon"));
   if (left <= 30) assert.ok((await studio.call("me")).json.notes.some((x) => x.kind === "studio_next")); ok("client and studio both see it");
   assert.equal((await studio.call("studio/pulse")).json.next.id, near.json.id); ok("studio dashboard shows who is next");
-  assert.match((await lose.call(`bookings/${near.json.id}`, { action: "cancel" }, "PATCH")).json.error, /Changes close/); ok("late changes are stopped");
+  assert.match((await lose.call(`bookings/${near.json.id}`, { action: "cancel" }, "PATCH")).json.error, /Changes close/); assert.ok((await letters(`${lose === ada ? "ada" : "bisi"}-${run}@example.test`, /is today at/)).every((m) => !m.text.includes("/cancel/"))); ok("late changes are stopped");
   assert.equal((await lose.call("reviews", { bookingId: near.json.id, rating: 5, body: "Lovely visit" })).status, 400);
   assert.equal((await studio.call("studio/status", { id: near.json.id, status: "completed" })).status, 200);
   assert.equal((await lose.call("reviews", { bookingId: near.json.id, rating: 5, body: "Lovely visit" })).status, 200);

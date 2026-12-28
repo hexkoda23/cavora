@@ -15,7 +15,7 @@ Data is kept in `.data/`. Delete that folder to start fresh. Sign in with the `A
 1. `npx vercel login`, then `npx vercel link` in this folder.
 2. In the Vercel project, open Storage and add a Postgres database (Neon). It sets `DATABASE_URL` for you.
 3. Under Settings, Environment Variables, add `ADMIN_EMAIL`, a strong new `ADMIN_PASSWORD`, `CRON_SECRET` (any long random string) and `SITE_URL`.
-4. For email reminders, add `RESEND_API_KEY` and `EMAIL_FROM` from resend.com.
+4. For email, add `GMAIL_USER` and `GMAIL_APP_PASSWORD` (an app password from myaccount.google.com/apppasswords, not your normal password). Gmail allows about 500 emails a day. With your own domain you can use resend.com instead: `RESEND_API_KEY` and `EMAIL_FROM`.
 5. `npx vercel --prod`, or push to the `main` branch once the project is connected to GitHub.
 
 The site runs in Frankfurt (`regions` in `vercel.json`). Create the database in the same region, because every page asks it several questions.
@@ -24,7 +24,10 @@ Tables, the starting menu and the admin login are created on the first visit.
 
 ## Reminders
 
-- A daily job (`vercel.json`, 07:00 Lagos) reminds every client booked for that day or the next, and invites clients back when an infill is due.
+- Booking, moving and cancelling email the client and the studio (the admin login address) straight away.
+- Every second day before a visit (when 2, 4, 6… days are left) the client gets a countdown email. Clients can turn reminders off in their account.
+- Client emails carry a private link that cancels that one visit without signing in, until changes close. Opening the link only shows the visit; a button cancels it.
+- A daily job (`vercel.json`, 07:00 Lagos) sends the countdowns, reminds every client booked for that day or the next, and invites clients back when an infill is due.
 - While the studio dashboard or a client account is open, due reminders also go out every minute or so. The two-hour reminder depends on this, because Vercel's free plan allows one scheduled run a day. On a paid plan, change the schedule to `*/15 * * * *`.
 - The calendar file has its own alarms, one day and two hours before.
 
@@ -39,5 +42,5 @@ It runs in the visitor's browser with Google's MediaPipe face mapping. No pictur
 ## Test it
 
     npm run build
-    $env:CAVORA_DATA=".data/test"; npx next start -p 4145
+    $env:CAVORA_DATA=".data/test"; $env:SMTP_URL="smtp://127.0.0.1:2525"; $env:EMAIL_FROM="Cavora <test@example.test>"; npx next start -p 4145
     node --env-file=.env.local tests/e2e.mjs http://localhost:4145

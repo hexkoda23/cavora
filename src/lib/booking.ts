@@ -1,5 +1,5 @@
 import "server-only";
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { q as run, tx, id, type Query } from "./db";
 import { MAX_SERVICES, SETTINGS, clash, listNames, type Item, type Service, type Settings } from "./catalog";
 import { addDays, at, dayKey, weekday } from "./time";
@@ -13,7 +13,7 @@ export type Booking = {
   service_id: string;
   /** Every service in the visit, written out. */
   service_name: string; items: Item[] | null; price: number; discount: number; total: number;
-  starts_at: Date; ends_at: Date; status: "booked" | "completed" | "cancelled" | "no_show"; design: Design | null; note: string; created_at: Date;
+  starts_at: Date; ends_at: Date; status: "booked" | "completed" | "cancelled" | "no_show"; design: Design | null; note: string; created_at: Date; cancel_key?: string | null;
 };
 type Span = { starts_at: Date; ends_at: Date };
 
@@ -106,10 +106,13 @@ export async function createBooking(user: User, input: { serviceIds: string[]; s
 
 async function own(q: Query, bookingId: string, user: User) {
   const [b] = await q<Booking>("select * from bookings where id=$1 and ($2 or user_id=$3)", [bookingId, user.role === "studio", user.id]);
+  return allowed(q, b, user.role === "studio");
+}
+async function allowed(q: Query, b: Booking | undefined, studio: boolean) {
   if (!b) throw new Problem("We could not find that appointment.", 404);
   if (b.status !== "booked") throw new Problem("This appointment can no longer be changed.");
   const set = await getSettings(q);
-  if (user.role !== "studio" && +b.starts_at - Date.now() < set.changeHours * 36e5)
+  if (!studio && +b.starts_at - Date.now() < set.changeHours * 36e5)
     throw new Problem(`Changes close ${set.changeHours} hours before your visit. Please contact the studio directly.`);
   return { b, set };
 }
@@ -118,12 +121,23 @@ export const cancelBooking = (bookingId: string, user: User) => tx(async (q) => 
   const { b } = await own(q, bookingId, user);
   return (await q<Booking>("update bookings set status='cancelled' where id=$1 returning *", [b.id]))[0];
 });
+/** The private address in each email that lets its reader cancel that one visit without signing in. */
+export async function cancelPath(b: Booking) {
+  const [r] = await run<{ cancel_key: string }>("update bookings set cancel_key=coalesce(cancel_key,$2) where id=$1 returning cancel_key", [b.id, randomBytes(24).toString("base64url")]);
+  return `/cancel/${r.cancel_key}`;
+}
+export const isCancelKey = (key: string) => /^[\w-]{32}$/.test(key);
+export const cancelByKey = (key: string) => tx(async (q) => {
+  await q(LOCK);
+  const { b } = await allowed(q, (await q<Booking>("select * from bookings where cancel_key=$1", [key]))[0], false);
+  return (await q<Booking>("update bookings set status='cancelled' where id=$1 returning *", [b.id]))[0];
+});
 export const moveBooking = (bookingId: string, user: User, iso: string) => tx(async (q) => {
   await q(LOCK);
   const { b, set } = await own(q, bookingId, user);
   const start = new Date(iso), minutes = (+b.ends_at - +b.starts_at) / 6e4, end = new Date(+start + minutes * 6e4);
   assertSlot(start, minutes, await spans(q, at(dayKey(start), "00:00"), end, b.id), set);
   // Old reminders belong to the old time.
-  await q("delete from notifications where booking_id=$1 and kind in ('day_before','soon','studio_next')", [b.id]);
+  await q("delete from notifications where booking_id=$1 and kind in ('countdown','day_before','soon','studio_next')", [b.id]);
   return (await q<Booking>("update bookings set starts_at=$2, ends_at=$3 where id=$1 returning *", [b.id, start, end]))[0];
 });

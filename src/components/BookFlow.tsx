@@ -11,7 +11,7 @@ import { DesignControls } from "./Designer";
 import { Eye } from "./Eye";
 import { SlotPicker } from "./SlotPicker";
 
-type Props = { services: Service[]; first: string[]; user: { name: string; design: Design | null } | null; isNew: boolean; percent: number; horizon: number };
+type Props = { services: Service[]; first: string[]; user: { name: string; design: Design | null } | null; isNew: boolean; percent: number; horizon: number; day?: string };
 
 /** Adds a service. A second lash set takes the place of the first. */
 function add(services: Service[], ids: string[], id: string) {
@@ -20,7 +20,7 @@ function add(services: Service[], ids: string[], id: string) {
   return kept.length < MAX_SERVICES ? [...kept, id] : ids;
 }
 
-export function BookFlow({ services, first, user, isNew, percent, horizon }: Props) {
+export function BookFlow({ services, first, user, isNew, percent, horizon, day }: Props) {
   const router = useRouter();
   const [ids, setIds] = useState(() => first.reduce<string[]>((a, id) => add(services, a, id), [])), [slot, setSlot] = useState<string | null>(null), [design, setDesign] = useState<Design>(user?.design ?? DEFAULT_DESIGN);
   const [tune, setTune] = useState(false), [mode, setMode] = useState<"signup" | "login">("signup"), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [stale, setStale] = useState(0), [short, setShort] = useState(false);
@@ -63,7 +63,7 @@ export function BookFlow({ services, first, user, isNew, percent, horizon }: Pro
             <button type="button" key={s.id} aria-pressed={ids.includes(s.id)} onClick={() => toggle(s.id)}><i aria-hidden="true" /><b>{s.name}</b><span>{duration(s.minutes)}</span><span>{naira(s.price)}</span></button>))}</div>
           {any && <div className="picked"><p aria-live="polite"><b>{chosen.length === 1 ? chosen[0].name : `${chosen.length} services`}</b><span>{duration(minutes)}, {naira(price)}</span></p><button type="button" className="btn small light" onClick={() => document.getElementById("when")?.scrollIntoView({ behavior: "smooth", block: "start" })}>{slot ? "See times" : "Choose a time"}</button></div>}
         </section>
-        {any && <section id="when" aria-labelledby="s2"><h2 id="s2">When suits you?</h2>{short && <p className="error" role="alert">Your last time is not long enough for everything you picked. Please choose another.</p>}<SlotPicker services={ids} minutes={minutes} value={slot} onChange={retime} horizon={horizon} stale={stale} /></section>}
+        {any && <section id="when" aria-labelledby="s2"><h2 id="s2">When suits you?</h2>{short && <p className="error" role="alert">Your last time is not long enough for everything you picked. Please choose another.</p>}<SlotPicker services={ids} minutes={minutes} value={slot} onChange={retime} horizon={horizon} stale={stale} start={day} /></section>}
         {any && slot && (
           <section aria-labelledby="s3">
             <h2 id="s3">{me.in ? "Anything we should know?" : mode === "signup" ? "Who is coming?" : "Welcome back"}</h2>

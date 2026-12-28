@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { api, message } from "@/lib/client";
 import type { SectionId, Site } from "@/lib/content";
 
-const NAMES: Record<SectionId, string> = { story: "Scroll scene", scan: "Eye scan", design: "Lash designer", menu: "Menu and prices", about: "About Cavora", infill: "Infill clock", reviews: "Reviews", care: "Care and questions" };
+const NAMES: Record<SectionId, string> = { story: "Scroll scene", scan: "Eye scan", design: "Lash designer", menu: "Menu and prices", days: "Free days calendar", about: "About Cavora", infill: "Infill clock", reviews: "Reviews", care: "Care and questions" };
 type Part = keyof Site | SectionId;
 
 /** Shrinks a photo in the browser, so uploads stay small and quick to load. */
@@ -48,6 +48,7 @@ export function SiteEditor({ initial, changed }: { initial: Site; changed: boole
     scan: <><Text label="Heading" value={site.scan.title} onChange={(title) => put("scan", { title })} /><Text label="Text" rows={3} value={site.scan.text} onChange={(text) => put("scan", { text })} /><Text label="Button" value={site.scan.button} onChange={(button) => put("scan", { button })} /></>,
     design: <><Text label="Heading" value={site.design.title} onChange={(title) => put("design", { title })} /><Text label="Text" rows={3} value={site.design.text} onChange={(text) => put("design", { text })} /></>,
     menu: <><Text label="Heading" value={site.menu.title} onChange={(title) => put("menu", { title })} /><p className="quiet">Services and prices are in the Menu tab.</p></>,
+    days: <><Text label="Heading" value={site.days.title} onChange={(title) => put("days", { title })} /><Text label="Text" rows={3} value={site.days.text} onChange={(text) => put("days", { text })} /><p className="quiet">The days fill in by themselves from your diary, your hours and any time you block.</p></>,
     about: <><Text label="Heading" value={site.about.title} onChange={(title) => put("about", { title })} /><Text label="Text" rows={4} value={site.about.text} onChange={(text) => put("about", { text })} /><Photo label="Photo" value={site.about.image} onChange={(image) => put("about", { image })} /><b>Values</b><List items={site.about.values} max={8} blank="New value" add="Add a value" onChange={(values) => put("about", { values })}>{(v, set, i) => <input aria-label={`Value ${i + 1}`} value={v} onChange={(e) => set(e.target.value)} />}</List></>,
     infill: <><Text label="Heading" value={site.infill.title} onChange={(title) => put("infill", { title })} /><Text label="Text" rows={3} value={site.infill.text} onChange={(text) => put("infill", { text })} /></>,
     reviews: <p className="quiet">This section appears once you approve a review in the Reviews tab.</p>,

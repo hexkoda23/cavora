@@ -8,7 +8,7 @@ import { getServices, getSettings, type Booking } from "@/lib/booking";
 import { q } from "@/lib/db";
 import { describe } from "@/lib/lash";
 import { getDraft } from "@/lib/site-store";
-import { emailReady } from "@/lib/notify";
+import { emailReady } from "@/lib/email";
 import { duration, addDays, at, dayKey, fmtDate, fmtDay, fmtLong, fmtTime, naira, relativeDay } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
@@ -75,7 +75,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <section className="lead"><div className="wrap"><NextClient /></div></section>
       <div className="wrap">
         <nav className="tabs" aria-label="Studio">{TABS.map(([k, t]) => <Link key={k} href={`/admin?tab=${k}`} aria-current={k === tab ? "page" : undefined}>{t}</Link>)}</nav>
-        {tab === "diary" && !emailReady() && <p className="warn">Email reminders are not connected yet. Clients still see reminders on the site, and you can send them on WhatsApp from the diary.</p>}
+        {tab === "diary" && !emailReady() && <p className="warn">Email is not connected yet, so booking emails and countdowns are not going out. Clients still see reminders on the site, and you can send them on WhatsApp from the diary.</p>}
         {tab === "diary" && <Diary date={date} />}
         {tab === "clients" && <Clients refillDays={s.refillDays} />}
         {tab === "offer" && <Leads />}

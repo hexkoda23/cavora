@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Designer } from "@/components/Designer";
+import { FreeDays } from "@/components/FreeDays";
 import { Footer } from "@/components/Footer";
 import { InfillClock } from "@/components/InfillClock";
 import { Menu } from "@/components/Menu";
@@ -47,6 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     scan: <Scan text={site.scan} />,
     design: <Designer services={services} signedIn={user?.role === "client"} text={site.design} />,
     menu: <Menu services={services} text={site.menu} />,
+    days: services.length > 0 && <FreeDays services={services} horizon={settings.horizonDays} text={site.days} />,
     about: (
       <section id="about" className="about lid" data-scrub="enter">
         <div className="wrap">

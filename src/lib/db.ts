@@ -24,6 +24,8 @@ create table if not exists bookings (
   starts_at timestamptz not null, ends_at timestamptz not null, status text not null default 'booked',
   design jsonb, note text not null default '', created_at timestamptz not null default now());
 alter table bookings add column if not exists items jsonb;
+alter table bookings add column if not exists cancel_key text;
+create unique index if not exists bookings_cancel on bookings (cancel_key);
 create index if not exists bookings_starts on bookings (starts_at);
 create index if not exists bookings_user on bookings (user_id);
 create table if not exists blocks (
@@ -32,6 +34,7 @@ create table if not exists notifications (
   id text primary key, user_id text not null references users(id) on delete cascade, kind text not null, title text not null, body text not null,
   booking_id text, dedupe text not null unique, email_status text not null default 'none', read_at timestamptz, created_at timestamptz not null default now());
 create index if not exists notifications_user on notifications (user_id, created_at desc);
+create index if not exists notifications_booking on notifications (booking_id);
 create table if not exists reviews (
   id text primary key, user_id text not null references users(id) on delete cascade, booking_id text not null unique references bookings(id),
   rating int not null, body text not null, published boolean not null default false, created_at timestamptz not null default now());

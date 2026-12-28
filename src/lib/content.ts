@@ -4,7 +4,7 @@ import { z } from "zod";
 const line = (n: number) => z.string().trim().max(n);
 const must = (n: number, what: string) => line(n).min(1, `${what} cannot be empty.`);
 const image = z.string().regex(/^\/(brand\/[\w-]+\.jpg|api\/media\/[\w-]{36})$/, "Choose an image.");
-export const SECTION_IDS = ["story", "scan", "design", "menu", "about", "infill", "reviews", "care"] as const;
+export const SECTION_IDS = ["story", "scan", "design", "menu", "days", "about", "infill", "reviews", "care"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export const siteSchema = z.object({
@@ -16,6 +16,7 @@ export const siteSchema = z.object({
   scan: z.object({ title: must(80, "A heading"), text: line(300), button: must(40, "The scan button") }),
   design: z.object({ title: must(80, "A heading"), text: line(300) }),
   menu: z.object({ title: must(80, "A heading") }),
+  days: z.object({ title: must(80, "A heading"), text: line(300) }),
   about: z.object({ title: must(100, "A heading"), text: line(500), values: z.array(must(30, "A value")).max(8), image }),
   infill: z.object({ title: must(80, "A heading"), text: line(300) }),
   care: z.object({
@@ -37,6 +38,7 @@ export const SITE: Site = {
   scan: { title: "See them on your own eyes", text: "Look into your camera for a few seconds. We measure your eye shape, suggest a set that suits it, and draw it on you.", button: "Scan my eyes" },
   design: { title: "Try them on before you sit down", text: "Every change shows on the eye. Book when it looks like you, and your artist gets the exact design." },
   menu: { title: "Menu and prices" },
+  days: { title: "See which days are free", text: "This calendar follows our diary, so what you see is what you can book. Pick a free day to choose your time." },
   about: { title: "Made to feel soft, intentional and yours", text: "Lashes are all we do. Every visit starts with your eyes and your day, not a template.", values: ["Quality", "Elegance", "Femininity", "Confidence", "Authenticity"], image: "/brand/portrait.jpg" },
   infill: { title: "Know when to come back", text: "Lashes shed as your own ones grow out. Drag through the days to see how a typical set wears." },
   care: {
@@ -52,7 +54,7 @@ export const SITE: Site = {
       { q: "Will extensions damage my own lashes?", a: "Not when each one is matched to what your lash can carry and removed properly. Most harm comes from sets that are too heavy, or from pulling them off at home." },
       { q: "I have sensitive eyes. Can I still book?", a: "Tell us in the note when you book and ask for a patch test first. If you have an eye infection or recent eye surgery, speak to your doctor before coming in." },
       { q: "How long does a set last?", a: "Most people come back for an infill every two to three weeks. Left alone, a set usually thins out within about four to six." },
-      { q: "Can I move or cancel a booking?", a: "Yes, from your account, up to {hours} hours before your visit." },
+      { q: "Can I move or cancel a booking?", a: "Yes, up to {hours} hours before your visit. Move or cancel it from your account, or use the cancel link in any of our emails." },
       { q: "How does the first visit offer work?", a: "Create an account and {discount}% comes off your first booking by itself. There is no code. It applies once per person." },
     ],
   },
